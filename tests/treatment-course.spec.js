@@ -18,6 +18,33 @@ async function seed(page, data = patient, appointments = {}) {
 const chip = page => page.locator('button').filter({ has: page.locator('[aria-label="编辑 次数测试患者"]') });
 const row = (page, time) => page.locator('div.group').filter({ has: page.getByText(time, { exact: true }) });
 
+for (const category of ['Outpatient', 'Inpatient']) {
+  test(`${category} monthly fees reset while the same treatment course continues across months`, async ({ page }) => {
+    const crossMonthPatient = { ...patient, category, duration: 30, treatmentDate: '2026-11-29' };
+    const oneSession = { ...slot, duration: 30 };
+    await seed(page, crossMonthPatient, {
+      '2026-11-30': { '09:00': oneSession },
+      '2026-12-01': { '09:00': oneSession }
+    });
+    await page.clock.setSystemTime(new Date('2026-12-01T12:00:00'));
+    await page.clock.fastForward(15000);
+    await page.locator('header input[type="date"]').fill('2026-11-30');
+    await expect(chip(page)).toContainText('本月费用 ¥100.00');
+    await expect(chip(page)).toContainText('剩余 3 次');
+    await page.getByLabel('编辑 次数测试患者', { exact: true }).click();
+    await expect(page.getByRole('dialog').getByText('本月费用 ¥100.00', { exact: true })).toBeVisible();
+    await expect(page.getByText(/2026-11：单次费用 × 本月已做 1 次/)).toBeVisible();
+    await page.getByRole('button', { name: '取消', exact: true }).click();
+    await page.locator('header input[type="date"]').fill('2026-12-01');
+    await expect(chip(page)).toContainText('本月费用 ¥100.00');
+    await expect(chip(page)).toContainText('累计已做 2 次');
+    await expect(chip(page)).toContainText('剩余 3 次');
+    await page.locator('header input[type="date"]').fill('2027-01-01');
+    await expect(chip(page)).toContainText('本月费用 ¥0.00');
+    await expect(chip(page)).toContainText('剩余 3 次');
+  });
+}
+
 test('palette keeps lifetime counts but shows only fees for the selected month', async ({ page }) => {
   await seed(page, patient, {
     '2025-11-24': { '09:00': { ...slot, duration: 30 } },

@@ -1,6 +1,26 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { treatmentCounts, treatmentFee, monthlyTreatmentCount } from '../../src/lib/treatments.js';
+import { treatmentCounts, treatmentFee, monthlyTreatmentCount, treatmentProgress } from '../../src/lib/treatments.js';
+
+test('November prescription continues in December while each month bills only its own completed treatments', () => {
+  for (const category of ['Outpatient', 'Inpatient']) {
+    const patient = { id: category, category, treatmentDate: '2026-11-29', totalSessions: 5, price: 100 };
+    const slot = { patientId: patient.id, isHead: true, duration: 30 };
+    const schedule = {
+      '2026-11-30': { '09:00': slot },
+      '2026-12-01': { '09:00': slot, '10:00': { ...slot, status: 'missed' } }
+    };
+    const novemberEnd = new Date('2026-11-30T23:59:00');
+    assert.equal(treatmentProgress(patient, schedule, novemberEnd).remaining, 4);
+    assert.equal(treatmentFee(100, monthlyTreatmentCount(patient.id, schedule, '2026-11-30', novemberEnd)), 100);
+    assert.equal(treatmentFee(100, monthlyTreatmentCount(patient.id, schedule, '2026-12-01', novemberEnd)), 0);
+    const december = new Date('2026-12-01T12:00:00');
+    assert.equal(treatmentProgress(patient, schedule, december).remaining, 3);
+    assert.equal(treatmentCounts(patient.id, schedule, '2026-12-01', december).completed, 2);
+    assert.equal(treatmentFee(100, monthlyTreatmentCount(patient.id, schedule, '2026-11-30', december)), 100);
+    assert.equal(treatmentFee(100, monthlyTreatmentCount(patient.id, schedule, '2026-12-01', december)), 100);
+  }
+});
 
 test('monthly fees exclude other months and years while treatment totals keep all completed units', () => {
   const slot = { patientId: 'p', isHead: true, duration: 30 };

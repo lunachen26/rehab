@@ -9,7 +9,7 @@
     showToast,
     currentDate,
   } from "../../lib/store";
-  import { treatmentProgress, treatmentCounts, treatmentFee } from "../../lib/treatments.js";
+  import { treatmentProgress, treatmentCounts, treatmentFee, monthlyTreatmentCount } from "../../lib/treatments.js";
 
   export let isOpen = false;
   /**
@@ -46,6 +46,7 @@
 
   $: progress = treatmentProgress({ id: patientToEdit?.id, treatmentDate, totalSessions }, $schedule, $treatmentClock);
   $: counts = treatmentCounts(patientToEdit?.id, $schedule, $currentDate, $treatmentClock);
+  $: monthlyCompleted = monthlyTreatmentCount(patientToEdit?.id, $schedule, $currentDate, $treatmentClock);
 
   $: timeStep = $scheduleSettings?.timeStep || 30;
 
@@ -267,9 +268,9 @@
               />
               <span class="label-text">住院</span>
             </label>
-            <span class="text-sm font-semibold tabular-nums" aria-live="polite">费用总和 ¥{treatmentFee(price, counts.completed).toFixed(2)}</span>
+            <span class="text-sm font-semibold tabular-nums" aria-live="polite">本月费用 ¥{treatmentFee(price, monthlyCompleted).toFixed(2)}</span>
           </div>
-          <p class="text-xs text-base-content/60 mt-1">单次费用 × 累计已做 {counts.completed} 次；30 分钟计 1 次，60 分钟计 2 次，未做和待治疗不计费。按当前单次费用计算。</p>
+          <p class="text-xs text-base-content/60 mt-1">{$currentDate.slice(0, 7)}：单次费用 × 本月已做 {monthlyCompleted} 次。费用按实际治疗月份分别统计，下月重新累计；累计次数和疗程剩余次数跨月保留。30 分钟计 1 次，60 分钟计 2 次，未做和待治疗不计费。按当前单次费用计算。</p>
         </div>
 
         <!-- Duration -->

@@ -61,11 +61,9 @@
 
   // Re-calculate when open or dates change
   $: if (isOpen && $currentDate) {
-    endDate = $currentDate;
-    const [y, m, d] = $currentDate.split("-").map(Number);
-    const date = new Date(y, m - 1, d);
-    date.setMonth(date.getMonth() - 1);
-    startDate = date.toLocaleDateString("en-CA");
+    const [y, m] = $currentDate.split("-").map(Number);
+    startDate = `${$currentDate.slice(0, 7)}-01`;
+    endDate = new Date(y, m, 0).toLocaleDateString("en-CA");
   }
 
   $: if (isOpen && (startDate || endDate)) {
