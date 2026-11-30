@@ -31,7 +31,8 @@
   import { useRegisterSW } from "virtual:pwa-register/svelte";
   import { inject } from "@vercel/analytics";
 
-  inject({ mode: "production" });
+  // Initialize Vercel Web Analytics
+  inject({ mode: import.meta.env.PROD ? "production" : "development" });
 
   // PWA Logic
   let swRegistration;
